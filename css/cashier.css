@@ -1,0 +1,80 @@
+/* =====================================================
+   CASHIER.CSS
+   Tampilan halaman kasir (cashier.html)
+   Isi file ini: layout 2 bagian (daftar produk + keranjang)
+   dan aturan khusus untuk layar HP.
+   ===================================================== */
+
+
+/* -----------------------------------------------------
+   1. LAYOUT UTAMA (layar besar / laptop)
+   Halaman dibagi 2 kolom:
+   - kiri  : daftar produk (lebar fleksibel)
+   - kanan : keranjang pesanan (lebar tetap 380px)
+   ----------------------------------------------------- */
+.cashier-layout {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  height: 100vh;
+  overflow: hidden;
+}
+
+
+/* -----------------------------------------------------
+   2. DAFTAR PRODUK (kolom kiri)
+   Bisa di-scroll ke bawah sendiri.
+   ----------------------------------------------------- */
+.cashier-products {
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+
+/* -----------------------------------------------------
+   3. KERANJANG (kolom kanan)
+   Susunannya ke bawah: judul, daftar item, form pembayaran.
+   ----------------------------------------------------- */
+.cashier-cart {
+  background: var(--bg2);
+  border-left: 1px solid var(--bg3);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+
+/* -----------------------------------------------------
+   4. LAYAR HP / TABLET (lebar 900px ke bawah)
+   Di layar kecil, dua kolom tidak muat. Jadi tampilannya
+   ditumpuk ke bawah: produk di atas, keranjang di bawahnya,
+   dan seluruh halaman bisa di-scroll seperti biasa.
+   ----------------------------------------------------- */
+@media (max-width: 900px) {
+
+  /* Layout jadi susunan biasa (atas ke bawah), tinggi mengikuti isi */
+  .cashier-layout {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* Daftar produk tidak perlu scroll sendiri, ikut scroll halaman */
+  .cashier-products {
+    overflow: visible;
+  }
+
+  /* Keranjang: tinggi tidak dibatasi supaya form pembayaran tidak terpotong.
+     Garis pemisah pindah dari kiri ke atas. */
+  .cashier-cart {
+    max-height: none;
+    border-left: 0;
+    border-top: 1px solid var(--bg3);
+    overflow: visible;
+  }
+
+  /* Daftar item di keranjang dibatasi tingginya, kalau lebih panjang
+     bagian ini bisa di-scroll sendiri */
+  #cartList {
+    max-height: 260px;
+  }
+}
