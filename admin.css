@@ -1,0 +1,215 @@
+/* =====================================================
+   ADMIN.CSS
+   Tampilan halaman admin (admin.html)
+   Isi file ini: layout, sidebar, konten, tabel, kartu statistik,
+   dan aturan khusus untuk layar HP.
+   ===================================================== */
+
+
+/* -----------------------------------------------------
+   1. LAYOUT UTAMA
+   Halaman dibagi 2 kolom: sidebar di kiri (240px),
+   konten admin di kanan (sisa lebar layar).
+   ----------------------------------------------------- */
+.admin-layout {
+  display: grid;
+  /* minmax(0, 1fr) artinya: kolom kanan boleh mengecil sampai 0.
+     Ini yang mencegah konten "melebar" keluar layar HP. */
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+
+/* -----------------------------------------------------
+   2. SIDEBAR (menu di sisi kiri)
+   ----------------------------------------------------- */
+.sidebar {
+  background: var(--bg2);
+  border-right: 1px solid var(--bg3);
+  padding: 20px 12px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  /* flex + column membuat isi sidebar tersusun ke bawah,
+     sehingga tombol Logout bisa menempel di bagian paling bawah */
+  display: flex;
+  flex-direction: column;
+}
+
+/* Logo dan nama kafe di bagian atas sidebar */
+.sidebar .brand {
+  margin-bottom: 24px;
+  padding: 0 8px;
+}
+
+/* Daftar link menu */
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Tiap link menu (Dashboard, Pesanan, Menu, dst.) */
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--muted);
+  transition: 0.2s;
+}
+
+/* Saat menu disentuh atau sedang aktif */
+.sidebar nav a:hover,
+.sidebar nav a.active {
+  background: var(--bg3);
+  color: var(--cream);
+}
+
+/* Ikon di dalam menu (kalau ada) */
+.sidebar nav svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+
+
+/* -----------------------------------------------------
+   3. AREA KONTEN (sisi kanan)
+   ----------------------------------------------------- */
+.admin-main {
+  padding: 24px;
+  /* min-width: 0 supaya konten tidak mendorong layar jadi lebih lebar */
+  min-width: 0;
+}
+
+/* Judul halaman, contoh: "Staff", "Pesanan" */
+.page-title {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+/* Keterangan kecil di bawah judul */
+.page-sub {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+
+/* -----------------------------------------------------
+   4. TABEL
+   Tabel dibungkus .table-wrap. Kalau tabel lebih lebar dari layar,
+   bagian ini bisa digeser ke kiri/kanan (scroll horizontal)
+   sehingga tidak ada kolom yang terpotong.
+   ----------------------------------------------------- */
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Lebar minimal tabel supaya kolomnya tidak terlalu sempit */
+.table-wrap table {
+  min-width: 520px;
+}
+
+
+/* -----------------------------------------------------
+   5. KARTU STATISTIK (di halaman Dashboard)
+   ----------------------------------------------------- */
+.stat-grid {
+  display: grid;
+  /* Kartu otomatis menyesuaikan jumlah kolom sesuai lebar layar */
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.stat {
+  background: var(--bg2);
+  border: 1px solid var(--bg3);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.stat .label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stat .value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--cream);
+}
+
+
+/* -----------------------------------------------------
+   6. LAYAR HP / TABLET (lebar 900px ke bawah)
+   Sidebar disembunyikan di kiri, muncul kalau tombol ☰ ditekan.
+   ----------------------------------------------------- */
+@media (max-width: 900px) {
+
+  /* Layout jadi 1 kolom saja (sidebar keluar dari alur halaman) */
+  .admin-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Sidebar menjadi panel yang menimpa halaman, tersembunyi di kiri */
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 240px;
+    /* padding-top besar supaya logo tidak tertutup tombol ☰ */
+    padding-top: 68px;
+    transform: translateX(-100%);
+    transition: 0.3s;
+    z-index: 200;
+  }
+
+  /* Saat sidebar dibuka (class "open" ditambah oleh tombol ☰) */
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  /* Tombol ☰ di pojok kiri atas */
+  .mobile-toggle {
+    display: block;
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 201;
+    background: var(--bg2);
+    border: 1px solid var(--bg3);
+    border-radius: 10px;
+    padding: 8px;
+    cursor: pointer;
+  }
+
+  /* Konten: jarak lebih kecil, dan turun sedikit agar tidak tertutup tombol ☰ */
+  .admin-main {
+    padding: 16px;
+    padding-top: 60px;
+  }
+}
+
+
+/* -----------------------------------------------------
+   7. LAYAR BESAR (lebar 901px ke atas)
+   Sidebar selalu terlihat, jadi tombol ☰ disembunyikan.
+   ----------------------------------------------------- */
+@media (min-width: 901px) {
+  .mobile-toggle {
+    display: none;
+  }
+}
