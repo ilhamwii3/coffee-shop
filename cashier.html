@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kasir - Coffee Shop</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/cashier.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="cashier-layout">
+  <div class="cashier-products">
+    <div style="padding:16px;border-bottom:1px solid var(--bg3)">
+      <div class="flex between items-center" style="margin-bottom:12px">
+        <h2 style="font-size:18px">Kasir</h2>
+        <div class="flex gap-2">
+          <a href="admin.html" class="btn btn-ghost btn-sm">Admin</a>
+          <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
+        </div>
+      </div>
+      <input type="text" class="input" id="searchInput" placeholder="Cari produk...">
+      <div class="chips" id="catChips" style="margin-top:12px"></div>
+    </div>
+    <div class="grid grid-menu" id="prodGrid" style="padding:16px"></div>
+  </div>
+  <div class="cashier-cart">
+    <div style="padding:16px;border-bottom:1px solid var(--bg3)"><h3 style="font-size:16px">Pesanan</h3></div>
+    <div style="flex:1;overflow-y:auto;padding:12px" id="cartList"></div>
+    <div style="padding:16px;border-top:1px solid var(--bg3)">
+      <div class="field"><input class="input" id="custName" placeholder="Nama pelanggan" style="margin-bottom:8px"></div>
+      <div class="field"><input class="input" id="tableNum" placeholder="No. meja (opsional)" style="margin-bottom:8px"></div>
+      <div class="field">
+        <select class="input" id="serving" style="margin-bottom:8px">
+          <option value="dine_in">Dine In</option>
+          <option value="take_away">Take Away</option>
+        </select>
+      </div>
+      <div class="field">
+        <select class="input" id="payMethod" style="margin-bottom:8px">
+          <option value="cash">Cash</option>
+          <option value="qris">QRIS</option>
+          <option value="transfer">Transfer</option>
+          <option value="ewallet">E-Wallet</option>
+        </select>
+      </div>
+      <div class="flex between" style="font-size:16px;margin:8px 0"><span>Total</span><b id="cartTotal">Rp 0</b></div>
+      <button class="btn btn-primary btn-block" onclick="checkout()">Proses Pembayaran</button>
+      <button class="btn btn-ghost btn-block mt-2" onclick="clearCart()">Kosongkan</button>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/cashier.js"></script>
+</body>
+</html>

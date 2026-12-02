@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Membership - Coffee Shop</title>
+<link rel="stylesheet" href="css/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="top"><div class="container"><a href="index.html" class="brand"><span class="brand-badge">☕</span><span id="brandName">Coffee Shop</span></a></div></header>
+<main class="with-bottom container" style="padding:20px 16px;max-width:600px;margin:0 auto">
+  <h1 style="font-size:26px;margin-bottom:6px">Membership</h1>
+  <p class="text-muted text-sm" style="margin-bottom:20px">Kumpulkan stamp kunjungan, dapatkan hadiah gratis.</p>
+  <div id="content"><div class="empty">Loading...</div></div>
+</main>
+<nav class="bottomnav">
+  <a href="index.html"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span></a>
+  <a href="menu.html"><svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg><span>Menu</span></a>
+  <a href="history.html"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="15" rx="2"/><path d="M3 10h18"/></svg><span>Pesanan</span></a>
+  <a href="membership.html" class="active"><svg viewBox="0 0 24 24"><polyline points="20 12 20 22 12 18 4 22 4 12"/><rect x="2" y="2" width="20" height="10" rx="2"/></svg><span>Reward</span></a>
+  <a href="profile.html"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil</span></a>
+</nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/supabase.js"></script>
+<script>
+(async ()=>{
+  const cafe = await loadCafeSettings(); if(cafe)document.getElementById('brandName').textContent=cafe.cafe_name;
+  const { data:{session} } = await db.auth.getSession();
+  if(!session){
+    document.getElementById('content').innerHTML = `<div class="card text-center"><h2 style="margin-bottom:8px">Belum Login</h2><p class="text-muted text-sm" style="margin-bottom:16px">Login untuk melihat kartu membership Anda</p><a href="login.html" class="btn btn-primary">Login</a></div>`;
+    return;
+  }
+  const user = session.user;
+  const profile = await getProfile(user.id);
+  const { data: visits } = await db.from('visits').select('*').eq('user_id',user.id);
+  const total = visits?.length||0;
+  const { data: ls } = await db.from('loyalty_settings').select('*').eq('id',1).single();
+  const target = ls?.visit_target||10;
+  const inCycle = total % target;
+  const display = total>0 && inCycle===0 ? target : inCycle;
+  const remaining = target - display;
+
+  const { data: grants } = await db.from('reward_grants').select('*, rewards(*)').eq('user_id',user.id).eq('is_used',false);
+  const { data: redemptions } = await db.from('reward_redemptions').select('*, reward_grants(reward_id, rewards(name))').eq('user_id',user.id).order('redeemed_at',{ascending:false});
+
+  document.getElementById('content').innerHTML = `
+    <div class="card" style="background:var(--bg2);border:1px solid var(--brown);margin-bottom:16px">
+      <div class="text-xs text-muted">MEMBERSHIP CARD</div>
+      <div style="font-size:22px;font-weight:700;margin:6px 0">${profile?.full_name||'Customer'}</div>
+      <div class="text-sm" style="color:var(--cream)">#${profile?.membership_id||'-'}</div>
+      <div class="text-xs text-muted mt-3">Total Kunjungan: <b style="color:var(--cream)">${total} hari</b></div>
+      <div class="text-xs text-muted">Progress Reward: <b style="color:var(--cream)">${display}/${target}</b></div>
+      <div class="text-xs mt-2" style="color:${remaining>0?'#e0c47a':'#7ae08a'}">${remaining>0?remaining+' kunjungan lagi untuk reward berikutnya':'Anda berhak mendapatkan reward!'}</div>
+      <div class="stamps" style="margin-top:16px">
+        ${Array.from({length:target},(_,i)=>{
+          const filled = i<display;
+          return `<div class="stamp ${filled?'filled':''} ${filled&&i===target-1?'reward':''}">${filled?'✓':i+1}</div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <h3 style="margin-bottom:12px">Reward Tersedia (${grants?.length||0})</h3>
+    ${(grants||[]).map(g=>`<div class="card" style="margin-bottom:8px;border-color:var(--brown)">
+      <div class="flex between items-center">
+        <div><div style="font-weight:600">${g.rewards?.name||'Reward'}</div><div class="text-xs text-muted">${g.rewards?.description||''}</div></div>
+        <button class="btn btn-primary btn-sm" onclick="useR('${g.id}')">Pakai</button>
+      </div></div>`).join('') || '<div class="empty">Belum ada reward</div>'}
+
+    <h3 style="margin:20px 0 12px">Riwayat Penukaran</h3>
+    ${(redemptions||[]).map(r=>`<div class="card" style="margin-bottom:8px">
+      <div class="flex between"><span>${r.reward_grants?.rewards?.name||'Reward'}</span><span class="text-xs text-muted">${new Date(r.redeemed_at).toLocaleDateString('id-ID')}</span></div>
+    </div>`).join('') || '<div class="empty">Belum ada penukaran</div>'}
+  `;
+})();
+async function useR(id){
+  if(!(await confirmDialog('Gunakan reward ini sekarang?'))) return;
+  const { error } = await db.rpc('redeem_reward', { p_grant_id: id, p_order_id: null });
+  if(error){ toast(error.message,'error'); return; }
+  toast('Reward digunakan!','success'); setTimeout(()=>location.reload(),800);
+}
+</script>
+</body>
+</html>

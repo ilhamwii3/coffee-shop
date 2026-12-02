@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Checkout - Coffee Shop</title>
+<link rel="stylesheet" href="css/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="top"><div class="container"><a href="cart.html" class="btn btn-ghost btn-sm">← Kembali</a><h2 style="font-size:16px">Checkout</h2><div style="width:60px"></div></div></header>
+<main class="container" style="padding:20px 16px 120px;max-width:600px;margin:0 auto">
+  <div id="summary" class="card" style="margin-bottom:16px"></div>
+  <div class="card">
+    <h3 style="margin-bottom:12px">Detail Pemesanan</h3>
+    <form id="checkoutForm">
+      <div class="field">
+        <label>Nama</label>
+        <input type="text" class="input" id="custName" required>
+      </div>
+      <div class="field">
+        <label>Metode Penyajian</label>
+        <select class="input" id="serving" required>
+          <option value="dine_in">Dine In (Makan di Tempat)</option>
+          <option value="take_away">Take Away (Bawa Pulang)</option>
+        </select>
+      </div>
+      <div class="field" id="tableField">
+        <label>Nomor Meja</label>
+        <input type="text" class="input" id="tableNum" placeholder="Contoh: A1">
+      </div>
+      <div class="field">
+        <label>Metode Pembayaran</label>
+        <select class="input" id="payMethod" required>
+          <option value="cash">Cash / Tunai</option>
+          <option value="qris">QRIS</option>
+          <option value="transfer">Transfer Bank</option>
+          <option value="ewallet">E-Wallet</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Kode Voucher (opsional)</label>
+        <input type="text" class="input" id="voucherCode" placeholder="Masukkan kode voucher">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block mt-3" id="submitBtn">Konfirmasi Pesanan</button>
+    </form>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/supabase.js"></script>
+<script>
+let currentUser = null;
+let discount = 0;
+
+(async ()=>{
+  const { data:{session} } = await db.auth.getSession();
+  if(!session){ location.href='login.html'; return; }
+  currentUser = session.user;
+  const p = await getProfile(currentUser.id);
+  document.getElementById('custName').value = p?.full_name||'';
+  renderSummary();
+})();
+
+function renderSummary(){
+  const cart = JSON.parse(localStorage.getItem('cart')||'[]');
+  if(!cart.length){ location.href='menu.html'; return; }
+  const subtotal = cart.reduce((s,i)=>s+i.qty*(i.price+i.toppings.reduce((a,t)=>a+t.price,0)),0);
+  const total = subtotal - discount;
+  document.getElementById('summary').innerHTML = cart.map(i=>`<div class="flex between text-sm" style="margin-bottom:6px"><span>${i.qty}× ${i.name}</span><b>${formatRupiah(i.qty*(i.price+i.toppings.reduce((a,t)=>a+t.price,0)))}</b></div>`).join('') +
+    `<hr style="border-color:var(--bg3);margin:12px 0"><div class="flex between text-sm"><span>Subtotal</span><span>${formatRupiah(subtotal)}</span></div>` +
+    (discount?`<div class="flex between text-sm" style="color:#7ae08a"><span>Diskon</span><span>-${formatRupiah(discount)}</span></div>`:'') +
+    `<div class="flex between" style="margin-top:8px;font-size:16px"><b>Total</b><b>${formatRupiah(total)}</b></div>`;
+}
+
+document.getElementById('serving').addEventListener('change',e=>{
+  document.getElementById('tableField').style.display = e.target.value==='dine_in'?'block':'none';
+});
+
+document.getElementById('checkoutForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  btn.disabled=true; btn.textContent='Memproses...';
+  const cart = JSON.parse(localStorage.getItem('cart')||'[]');
+  const subtotal = cart.reduce((s,i)=>s+i.qty*(i.price+i.toppings.reduce((a,t)=>a+t.price,0)),0);
+
+  // Voucher
+  let voucherId = null;
+  const vcode = document.getElementById('voucherCode').value.trim().toUpperCase();
+  if(vcode){
+    const { data:v } = await db.from('vouchers').select('*').eq('code',vcode).eq('is_active',true).single();
+    if(v){
+      if(v.valid_until && new Date(v.valid_until) < new Date()){ toast('Voucher sudah kadaluarsa','error'); btn.disabled=false; btn.textContent='Konfirmasi Pesanan'; return; }
+      if(subtotal < v.min_purchase){ toast('Minimal belanja belum terpenuhi','error'); btn.disabled=false;btn.textContent='Konfirmasi Pesanan';return; }
+      discount = v.discount_type==='percent' ? subtotal*v.discount_value/100 : v.discount_value;
+      voucherId = v.id;
+    } else { toast('Kode voucher tidak valid','error'); btn.disabled=false;btn.textContent='Konfirmasi Pesanan';return; }
+  }
+
+  const total = subtotal - discount;
+  const orderCode = 'ORD' + Date.now().toString().slice(-8);
+  const serving = document.getElementById('serving').value;
+
+  const { data: order, error } = await db.from('orders').insert({
+    order_code: orderCode,
+    user_id: currentUser.id,
+    customer_name: document.getElementById('custName').value.trim(),
+    table_number: serving==='dine_in' ? document.getElementById('tableNum').value.trim() : null,
+    serving_method: serving,
+    subtotal, discount, total,
+    voucher_id: voucherId,
+    payment_method: document.getElementById('payMethod').value,
+    payment_status: 'pending',
+    status: 'menunggu_pembayaran'
+  }).select().single();
+
+  if(error){ toast(error.message,'error'); btn.disabled=false;btn.textContent='Konfirmasi Pesanan';return; }
+
+  // Order items
+  const items = cart.map(i=>({
+    order_id: order.id,
+    product_id: i.product_id,
+    product_name: i.name,
+    size: i.size, sugar_level: i.sugar, temperature: i.temp,
+    toppings: i.toppings, notes: i.notes,
+    price: i.price, qty: i.qty,
+    subtotal: i.qty*(i.price+i.toppings.reduce((a,t)=>a+t.price,0))
+  }));
+  await db.from('order_items').insert(items);
+
+  // Payment record
+  await db.from('payments').insert({
+    order_id: order.id,
+    method: order.payment_method,
+    amount: total,
+    status: 'pending'
+  });
+
+  // Update voucher usage
+  if(voucherId){
+    const { data:v } = await db.from('vouchers').select('used_count').eq('id',voucherId).single();
+    await db.from('vouchers').update({ used_count: (v?.used_count||0)+1 }).eq('id',voucherId);
+  }
+
+  localStorage.removeItem('cart');
+  toast('Pesanan dibuat! Kode: '+orderCode,'success');
+  setTimeout(()=>location.href='history.html', 1200);
+});
+</script>
+</body>
+</html>

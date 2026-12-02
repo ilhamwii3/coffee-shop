@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Keranjang - Coffee Shop</title>
+<link rel="stylesheet" href="css/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="top"><div class="container"><a href="menu.html" class="btn btn-ghost btn-sm">← Menu</a><h2 style="font-size:16px">Keranjang</h2><div style="width:60px"></div></div></header>
+<main class="container" style="padding:20px 16px 120px;max-width:600px;margin:0 auto">
+  <div id="cartList"></div>
+  <div class="card mt-4" style="position:sticky;bottom:16px">
+    <div class="flex between items-center" style="font-size:15px"><span>Total</span><b id="cartTotal">Rp 0</b></div>
+    <a href="checkout.html" class="btn btn-primary btn-block mt-3">Lanjut ke Pembayaran</a>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/supabase.js"></script>
+<script>
+function render(){
+  const cart = JSON.parse(localStorage.getItem('cart')||'[]');
+  const list = document.getElementById('cartList');
+  if(!cart.length){
+    list.innerHTML = '<div class="empty"><p style="font-size:48px;margin-bottom:12px">🛒</p><p>Keranjang kosong</p><a href="menu.html" class="btn btn-primary mt-3">Belanja Sekarang</a></div>';
+    document.getElementById('cartTotal').textContent = 'Rp 0';
+    return;
+  }
+  list.innerHTML = cart.map((i,idx)=>{
+    const tp = i.toppings.reduce((a,t)=>a+t.price,0);
+    const itemTotal = i.qty*(i.price+tp);
+    return `<div class="card" style="margin-bottom:12px">
+      <div class="flex between items-start gap-3">
+        <div style="flex:1">
+          <div style="font-weight:600">${i.name}</div>
+          <div class="text-xs text-muted">${[i.size,i.sugar,i.temp].filter(Boolean).join(' · ')}</div>
+          ${i.toppings.length?'<div class="text-xs text-muted">+ '+i.toppings.map(t=>t.name).join(', ')+'</div>':''}
+          ${i.notes?'<div class="text-xs text-muted">Catatan: '+i.notes+'</div>':''}
+          <div class="text-sm mt-2">${formatRupiah(i.price+tp)} × ${i.qty} = <b>${formatRupiah(itemTotal)}</b></div>
+        </div>
+        <div style="text-align:right">
+          <button class="btn btn-ghost btn-sm" onclick="del(${idx})">Hapus</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 mt-2">
+        <button class="btn btn-ghost btn-sm" onclick="chg(${idx},-1)">−</button>
+        <span>${i.qty}</span>
+        <button class="btn btn-ghost btn-sm" onclick="chg(${idx},1)">+</button>
+      </div>
+    </div>`;
+  }).join('');
+  const total = cart.reduce((s,i)=>s+i.qty*(i.price+i.toppings.reduce((a,t)=>a+t.price,0)),0);
+  document.getElementById('cartTotal').textContent = formatRupiah(total);
+}
+function chg(i,d){const c=JSON.parse(localStorage.getItem('cart'));c[i].qty=Math.max(1,c[i].qty+d);localStorage.setItem('cart',JSON.stringify(c));render();}
+function del(i){const c=JSON.parse(localStorage.getItem('cart'));c.splice(i,1);localStorage.setItem('cart',JSON.stringify(c));render();}
+render();
+</script>
+</body>
+</html>

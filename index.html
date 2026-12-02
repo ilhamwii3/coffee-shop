@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Coffee Shop - Kopi Pilihan</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="top">
+  <div class="container">
+    <a href="index.html" class="brand">
+      <span class="brand-badge">☕</span>
+      <span id="brandName">Coffee Shop</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html" class="active">Beranda</a>
+      <a href="menu.html">Menu</a>
+      <a href="membership.html">Membership</a>
+      <a href="#promo">Promo</a>
+      <a href="#about">Tentang</a>
+      <a href="#contact">Kontak</a>
+      <a href="login.html" class="btn btn-primary btn-sm" id="authBtn">Login</a>
+    </nav>
+  </div>
+</header>
+
+<main class="with-bottom">
+  <section class="hero">
+    <div class="container">
+      <h1>Secangkir kopi,<br>sejuta cerita.</h1>
+      <p>Nikmati kopi pilihan dari biji terbaik. Pesan online, kumpulkan kunjungan, dan dapatkan hadiah gratis setiap 10 hari kunjungan.</p>
+      <div class="hero-actions">
+        <a href="menu.html" class="btn btn-primary">Pesan Sekarang</a>
+        <a href="membership.html" class="btn btn-ghost">Pelajari Membership</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="container" style="padding-top:32px">
+    <h2 style="margin-bottom:16px">Menu Favorit</h2>
+    <div class="grid grid-menu" id="featuredMenu"></div>
+  </section>
+
+  <section class="container" style="padding-top:32px">
+    <h2 style="margin-bottom:16px">Menu Terbaru</h2>
+    <div class="grid grid-menu" id="newMenu"></div>
+  </section>
+
+  <section id="promo" class="container" style="padding-top:32px">
+    <h2 style="margin-bottom:16px">Promo Hari Ini</h2>
+    <div id="promoList" class="grid grid-2"></div>
+  </section>
+
+  <section class="container" style="padding-top:32px">
+    <div class="card" style="background:var(--bg2);border-radius:var(--radius);padding:24px">
+      <h2 style="margin-bottom:8px">Program Loyalitas</h2>
+      <p class="text-muted" style="margin-bottom:16px">Kunjungi kami setiap hari dan kumpulkan stamp. Setiap <b>10 hari kunjungan</b> Anda berhak mendapatkan hadiah gratis!</p>
+      <a href="membership.html" class="btn btn-primary">Lihat Kartu Membership</a>
+    </div>
+  </section>
+
+  <section id="about" class="container" style="padding-top:32px">
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>Jam Operasional</h3>
+        <p class="text-muted mt-2" id="openHours">Setiap hari 08:00 - 22:00</p>
+      </div>
+      <div id="contact" class="card">
+        <h3>Lokasi & Kontak</h3>
+        <p class="text-muted mt-2" id="addressText">Jl. Contoh No. 123, Jakarta</p>
+        <p class="text-muted mt-2" id="phoneText">+62 812-3456-7890</p>
+      </div>
+    </div>
+  </section>
+
+  <footer style="margin-top:48px;border-top:1px solid var(--bg3);padding:24px 0;text-align:center;color:var(--muted);font-size:13px">
+    <div class="container" id="footerInfo">© 2024 Coffee Shop. All rights reserved.</div>
+  </footer>
+</main>
+
+<nav class="bottomnav">
+  <a href="index.html" class="active">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span>Home</span>
+  </a>
+  <a href="menu.html">
+    <svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+    <span>Menu</span>
+  </a>
+  <a href="history.html">
+    <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="15" rx="2"/><path d="M3 10h18"/><path d="M8 2v4M16 2v4"/></svg>
+    <span>Pesanan</span>
+  </a>
+  <a href="membership.html">
+    <svg viewBox="0 0 24 24"><polyline points="20 12 20 22 12 18 4 22 4 12"/><rect x="2" y="2" width="20" height="10" rx="2"/></svg>
+    <span>Reward</span>
+  </a>
+  <a href="profile.html">
+    <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span>Profil</span>
+  </a>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/supabase.js"></script>
+<script>
+(async () => {
+  // Load cafe settings
+  const c = await loadCafeSettings();
+  if (c) {
+    document.getElementById('brandName').textContent = c.cafe_name;
+    document.getElementById('openHours').textContent = c.open_hours || 'Setiap hari 08:00 - 22:00';
+    document.getElementById('addressText').textContent = c.address || '-';
+    document.getElementById('phoneText').textContent = c.whatsapp ? '+'+c.whatsapp : '-';
+    document.getElementById('footerInfo').textContent = c.footer_info || ('© ' + new Date().getFullYear() + ' ' + c.cafe_name);
+    document.title = c.cafe_name;
+  }
+
+  // Check login
+  const { data:{session} } = await db.auth.getSession();
+  if (session) document.getElementById('authBtn').textContent = 'Dashboard';
+
+  // Load featured & new
+  const { data: featured } = await db.from('menu_products').select('*').eq('is_featured',true).eq('is_available',true).limit(4);
+  const { data: news } = await db.from('menu_products').select('*').eq('is_new',true).eq('is_available',true).limit(4);
+  renderProducts('featuredMenu', featured||[]);
+  renderProducts('newMenu', news||[]);
+
+  // Promo
+  const { data: vouchers } = await db.from('vouchers').select('*').eq('is_active',true);
+  const promoEl = document.getElementById('promoList');
+  if (vouchers && vouchers.length) {
+    promoEl.innerHTML = vouchers.map(v=>`
+      <div class="card">
+        <div class="badge-status s-siap_diambil" style="margin-bottom:8px">${v.code}</div>
+        <h3>${v.description||'Promo Spesial'}</h3>
+        <p class="text-muted mt-2 text-sm">Diskon ${v.discount_type==='percent'?v.discount_value+'%':'Rp '+v.discount_value} ${v.min_purchase>0?'min. Rp '+v.min_purchase:''}</p>
+      </div>`).join('');
+  } else {
+    promoEl.innerHTML = '<div class="empty">Belum ada promo hari ini.</div>';
+  }
+})();
+
+function renderProducts(id, list){
+  const el = document.getElementById(id);
+  if(!list.length){el.innerHTML='<div class="empty">Belum ada produk</div>';return;}
+  el.innerHTML = list.map(p=>`
+    <a href="menu.html?p=${p.id}" class="prod">
+      <img src="${p.image_url||'https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=400'}" class="prod-img" alt="${p.name}" loading="lazy">
+      <div class="prod-body">
+        <div class="prod-name">${p.name}</div>
+        <div class="prod-desc">${p.description||''}</div>
+        <div class="prod-price">${formatRupiah(p.price)}</div>
+      </div>
+    </a>`).join('');
+}
+</script>
+</body>
+</html>

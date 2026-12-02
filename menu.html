@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Menu - Coffee Shop</title>
+<link rel="stylesheet" href="css/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="top">
+  <div class="container">
+    <a href="index.html" class="brand"><span class="brand-badge">☕</span><span id="brandName">Coffee Shop</span></a>
+    <nav class="nav-links">
+      <a href="index.html">Beranda</a>
+      <a href="menu.html" class="active">Menu</a>
+      <a href="membership.html">Membership</a>
+      <a href="history.html">Pesanan</a>
+      <a href="profile.html">Profil</a>
+    </nav>
+  </div>
+</header>
+
+<main class="with-bottom container" style="padding-top:20px">
+  <h1 style="font-size:26px;margin-bottom:6px">Menu Kami</h1>
+  <p class="text-muted text-sm" style="margin-bottom:16px">Pilih menu favorit Anda</p>
+  <div class="chips" id="catChips"></div>
+  <div class="grid grid-menu" id="menuGrid"><div class="empty">Loading...</div></div>
+</main>
+
+<!-- Cart floating -->
+<div id="cartBar" style="display:none;position:fixed;bottom:80px;left:16px;right:16px;background:var(--brown);border-radius:14px;padding:14px 18px;z-index:90;box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer" onclick="location.href='cart.html'">
+  <div class="flex between items-center">
+    <span style="font-weight:600;color:#fff" id="cartInfo">0 item</span>
+    <span style="font-weight:700;color:#fff" id="cartTotal">Rp 0</span>
+  </div>
+</div>
+
+<nav class="bottomnav">
+  <a href="index.html"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span></a>
+  <a href="menu.html" class="active"><svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg><span>Menu</span></a>
+  <a href="history.html"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="15" rx="2"/><path d="M3 10h18"/></svg><span>Pesanan</span></a>
+  <a href="membership.html"><svg viewBox="0 0 24 24"><polyline points="20 12 20 22 12 18 4 22 4 12"/><rect x="2" y="2" width="20" height="10" rx="2"/></svg><span>Reward</span></a>
+  <a href="profile.html"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil</span></a>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/supabase.js"></script>
+<script>
+let allProducts = [], categories = [], currentCat = 'all';
+
+loadCafeSettings().then(c=>{if(c)document.getElementById('brandName').textContent=c.cafe_name;});
+
+async function init(){
+  const { data: cats } = await db.from('menu_categories').select('*').order('sort_order');
+  categories = cats||[];
+  const { data: prods } = await db.from('menu_products').select('*').order('name');
+  allProducts = prods||[];
+  renderChips();
+  renderGrid();
+  updateCartBar();
+  const params = new URLSearchParams(location.search);
+  if(params.get('p')) openProduct(params.get('p'));
+}
+
+function renderChips(){
+  const el = document.getElementById('catChips');
+  el.innerHTML = `<button class="chip ${currentCat==='all'?'active':''}" data-cat="all">Semua</button>` +
+    categories.map(c=>`<button class="chip ${currentCat===c.slug?'active':''}" data-cat="${c.slug}">${c.name}</button>`).join('');
+  el.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{currentCat=b.dataset.cat;renderChips();renderGrid();});
+}
+
+function renderGrid(){
+  const el = document.getElementById('menuGrid');
+  let list = allProducts;
+  if(currentCat!=='all'){
+    const cat = categories.find(c=>c.slug===currentCat);
+    if(cat) list = list.filter(p=>p.category_id===cat.id);
+  }
+  if(!list.length){el.innerHTML='<div class="empty">Tidak ada produk</div>';return;}
+  el.innerHTML = list.map(p=>`
+    <div class="prod" onclick="openProduct('${p.id}')">
+      <img src="${p.image_url||'https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=400'}" class="prod-img" alt="${p.name}" loading="lazy">
+      <div class="prod-body">
+        <div class="prod-name">${p.name}</div>
+        <div class="prod-desc">${p.description||''}</div>
+        <div class="prod-price">${formatRupiah(p.price)}</div>
+      </div>
+    </div>`).join('');
+}
+
+async function openProduct(id){
+  const p = allProducts.find(x=>x.id===id);
+  if(!p) return;
+  const sizes = p.sizes||[];
+  const sugars = p.sugar_levels||[];
+  const temps = p.temperature||[];
+  const toppings = p.toppings||[];
+  const overlay = document.createElement('div');
+  overlay.className='overlay show';
+  overlay.innerHTML = `
+    <div style="background:var(--bg2);border-radius:20px;max-width:440px;width:92%;max-height:90vh;overflow-y:auto">
+      <img src="${p.image_url||''}" style="width:100%;aspect-ratio:1.4/1;object-fit:cover;border-radius:20px 20px 0 0">
+      <div style="padding:20px">
+        <h2 style="font-size:20px;margin-bottom:6px">${p.name}</h2>
+        <p class="text-muted text-sm" style="margin-bottom:12px">${p.description||''}</p>
+        <div style="font-weight:700;font-size:20px;color:var(--cream);margin-bottom:16px">${formatRupiah(p.price)}</div>
+        ${sizes.length?`<div class="field"><label>Ukuran</label><select id="optSize" class="input">${sizes.map(s=>`<option value="${s.name}" data-extra="${s.extra||0}">${s.name} ${s.extra?'(+'+formatRupiah(s.extra)+')':''}</option>`).join('')}</select></div>`:''}
+        ${sugars.length?`<div class="field"><label>Tingkat Gula</label><select id="optSugar" class="input">${sugars.map(s=>`<option>${s}</option>`).join('')}</select></div>`:''}
+        ${temps.length?`<div class="field"><label>Suhu</label><select id="optTemp" class="input">${temps.map(t=>`<option>${t}</option>`).join('')}</select></div>`:''}
+        ${toppings.length?`<div class="field"><label>Topping (opsional)</label>${toppings.map((t,i)=>`<label style="display:flex;align-items:center;gap:8px;padding:8px;background:var(--bg3);border-radius:8px;margin-bottom:4px;cursor:pointer;font-size:13px"><input type="checkbox" class="topping-check" data-name="${t.name}" data-price="${t.price}"> ${t.name} (+${formatRupiah(t.price)})</label>`).join('')}</div>`:''}
+        <div class="field"><label>Catatan</label><textarea id="optNotes" class="input" placeholder="Contoh: tanpa gula..."></textarea></div>
+        <div class="field"><label>Jumlah</label>
+          <div class="flex gap-2 items-center">
+            <button class="btn btn-ghost" onclick="document.getElementById('optQty').value=Math.max(1,+document.getElementById('optQty').value-1)">−</button>
+            <input type="number" id="optQty" class="input text-center" value="1" min="1" style="width:70px">
+            <button class="btn btn-ghost" onclick="document.getElementById('optQty').value=+document.getElementById('optQty').value+1">+</button>
+          </div>
+        </div>
+        <div class="flex gap-2" style="margin-top:16px">
+          <button class="btn btn-ghost" onclick="this.closest('.overlay').remove()">Batal</button>
+          <button class="btn btn-primary" style="flex:1" id="addBtn">Tambah ke Keranjang</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#addBtn').onclick = () => {
+    const extras = [...overlay.querySelectorAll('.topping-check:checked')].map(c=>({name:c.dataset.name,price:+c.dataset.price}));
+    const sizeSel = overlay.querySelector('#optSize');
+    const sizeExtra = sizeSel ? +(sizeSel.selectedOptions[0].dataset.extra||0) : 0;
+    const item = {
+      product_id: p.id,
+      name: p.name,
+      price: +p.price + sizeExtra,
+      qty: +overlay.querySelector('#optQty').value,
+      size: sizeSel?sizeSel.value:null,
+      sugar: overlay.querySelector('#optSugar')?.value||null,
+      temp: overlay.querySelector('#optTemp')?.value||null,
+      toppings: extras,
+      notes: overlay.querySelector('#optNotes').value.trim()
+    };
+    const cart = JSON.parse(localStorage.getItem('cart')||'[]');
+    cart.push(item);
+    localStorage.setItem('cart', JSON.stringify(cart));
+    overlay.remove();
+    updateCartBar();
+    toast('Ditambahkan ke keranjang','success');
+  };
+}
+
+function updateCartBar(){
+  const cart = JSON.parse(localStorage.getItem('cart')||'[]');
+  const bar = document.getElementById('cartBar');
+  if(!cart.length){bar.style.display='none';return;}
+  bar.style.display='block';
+  const count = cart.reduce((s,i)=>s+i.qty,0);
+  const total = cart.reduce((s,i)=>s + i.qty*(i.price + i.toppings.reduce((a,t)=>a+t.price,0)),0);
+  document.getElementById('cartInfo').textContent = count+' item';
+  document.getElementById('cartTotal').textContent = formatRupiah(total);
+}
+
+init();
+</script>
+</body>
+</html>
